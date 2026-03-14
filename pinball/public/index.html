@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PINBALL ARENA | Multiplayer Arcade Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-pink: #FF006E;
+            --neon-cyan: #00F5FF;
+            --neon-purple: #B700FF;
+            --neon-green: #39FF14;
+            --neon-yellow: #FFFF00;
+            --dark-bg: #0a0e27;
+            --darker-bg: #050812;
+            --grid-color: rgba(0, 245, 255, 0.1);
+            --text-primary: #00F5FF;
+            --text-secondary: #B700FF;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Orbitron', 'Arial Black', sans-serif;
+            background: linear-gradient(135deg, var(--darker-bg) 0%, #1a1a3f 100%);
+            color: var(--text-primary);
+            overflow: hidden;
+            background-attachment: fixed;
+            letter-spacing: 0.05em;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        /* Animated background grid */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 245, 255, 0.05) 25%, rgba(0, 245, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 245, 255, 0.05) 75%, rgba(0, 245, 255, 0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 245, 255, 0.05) 25%, rgba(0, 245, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 245, 255, 0.05) 75%, rgba(0, 245, 255, 0.05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+            animation: gridShift 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridShift {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 50px; }
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* Title Section */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: titleGlow 2s ease-in-out infinite;
+        }
+
+        .header h1 {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px var(--neon-pink), 0 0 40px var(--neon-cyan);
+            letter-spacing: 0.1em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan);
+            letter-spacing: 0.15em;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 20px var(--neon-pink), 0 0 40px var(--neon-cyan); }
+            50% { text-shadow: 0 0 30px var(--neon-pink), 0 0 60px var(--neon-cyan), 0 0 80px var(--neon-purple); }
+        }
+
+        /* Container */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            max-width: 1400px;
+            width: 100%;
+            padding: 40px;
+            background: rgba(10, 14, 39, 0.6);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 40px rgba(0, 245, 255, 0.3), inset 0 0 40px rgba(0, 245, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 40px;
+        }
+
+        /* Setup Section */
+        .setup-section, .game-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: var(--neon-pink);
+            text-shadow: 0 0 15px var(--neon-pink);
+            border-bottom: 2px solid var(--neon-pink);
+            padding-bottom: 15px;
+            letter-spacing: 0.08em;
+        }
+
+        /* Form Elements */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.9em;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        input, select {
+            padding: 12px 15px;
+            background: rgba(255, 0, 110, 0.1);
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1em;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.5), inset 0 0 10px rgba(0, 245, 255, 0.2);
+            background: rgba(0, 245, 255, 0.05);
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 15px 30px;
+            font-size: 1em;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            border: 2px solid var(--neon-green);
+            background: rgba(57, 255, 20, 0.1);
+            color: var(--neon-green);
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            text-shadow: 0 0 10px var(--neon-green);
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: rgba(57, 255, 20, 0.3);
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.6), inset 0 0 10px rgba(57, 255, 20, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            border-color: var(--neon-yellow);
+            background: rgba(255, 255, 0, 0.1);
+            color: var(--neon-yellow);
+            text-shadow: 0 0 10px var(--neon-yellow);
+            box-shadow: 0 0 10px rgba(255, 255, 0, 0.3);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 0, 0.3);
+            box-shadow: 0 0 20px rgba(255, 255, 0, 0.6);
+        }
+
+        .btn-danger {
+            border-color: var(--neon-pink);
+            background: rgba(255, 0, 110, 0.1);
+            color: var(--neon-pink);
+            text-shadow: 0 0 10px var(--neon-pink);
+            box-shadow: 0 0 10px rgba(255, 0, 110, 0.3);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: rgba(255, 0, 110, 0.3);
+            box-shadow: 0 0 20px rgba(255, 0, 110, 0.6);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Game State Display */
+        .state-display {
+            background: rgba(183, 0, 255, 0.1);
+            border: 2px solid var(--neon-purple);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(183, 0, 255, 0.3);
+        }
+
+        .state-display h3 {
+            color: var(--neon-purple);
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .game-id {
+            font-size: 1.3em;
+            color: var(--neon-cyan);
+            font-weight: bold;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        /* Players List */
+        .players-list {
+            background: rgba(0, 245, 255, 0.05);
+            border: 2px dashed var(--neon-cyan);
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .players-list h4 {
+            color: var(--neon-cyan);
+            margin-bottom: 15px;
+            font-size: 0.95em;
+            text-transform: uppercase;
+        }
+
+        .player-item {
+            background: rgba(255, 0, 110, 0.1);
+            border-left: 3px solid var(--neon-pink);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 3px;
+            animation: slideIn 0.4s ease;
+        }
+
+        .player-item.current {
+            border-left: 3px solid var(--neon-green);
+            background: rgba(57, 255, 20, 0.1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .player-name {
+            color: var(--neon-pink);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .player-score {
+            color: var(--neon-yellow);
+            font-size: 0.9em;
+        }
+
+        /* Game Events Section */
+        .game-events {
+            background: rgba(0, 245, 255, 0.05);
+            border: 2px dashed var(--neon-cyan);
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .game-events h4 {
+            color: var(--neon-cyan);
+            margin-bottom: 15px;
+            font-size: 0.95em;
+            text-transform: uppercase;
+        }
+
+        .event-btn {
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 12px;
+            font-size: 0.85em;
+            background: rgba(57, 255, 20, 0.1);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .event-btn:hover:not(:disabled) {
+            background: rgba(57, 255, 20, 0.3);
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
+        }
+
+        .event-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Status Messages */
+        .status {
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 15px;
+            animation: slideDown 0.4s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status.success {
+            background: rgba(57, 255, 20, 0.2);
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+
+        .status.error {
+            background: rgba(255, 0, 110, 0.2);
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-pink);
+            text-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        .status.info {
+            background: rgba(0, 245, 255, 0.2);
+            border: 2px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 245, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-cyan);
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-pink);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2.5em;
+            }
+
+            .header p {
+                font-size: 1em;
+            }
+        }
+
+        @media (max-width: 768px) {
+            main {
+                height: auto;
+                padding: 10px;
+            }
+
+            .container {
+                margin: 20px 0;
+            }
+
+            .header {
+                margin-bottom: 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .header p {
+                font-size: 0.9em;
+            }
+
+            input, select {
+                font-size: 16px;
+            }
+
+            .section-title {
+                font-size: 1.4em;
+            }
+
+            .btn {
+                padding: 12px 20px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="header">
+            <h1>⚡ PINBALL ARENA ⚡</h1>
+            <p>MULTIPLAYER ARCADE EXPERIENCE</p>
+        </div>
+
+        <div class="container">
+            <!-- Setup Section -->
+            <div class="setup-section">
+                <h2 class="section-title">🎮 GAME SETUP</h2>
+                <div id="setupStatus"></div>
+
+                <div class="form-group">
+                    <label for="playerName">Your Name</label>
+                    <input type="text" id="playerName" placeholder="Enter your name" maxlength="20">
+                </div>
+
+                <div class="form-group">
+                    <label for="maxPlayers">Max Players</label>
+                    <select id="maxPlayers">
+                        <option value="2">2 Players</option>
+                        <option value="3">3 Players</option>
+                        <option value="4" selected>4 Players</option>
+                    </select>
+                </div>
+
+                <button class="btn" onclick="createGame()">CREATE NEW GAME</button>
+
+                <div class="state-display" id="gameStateDisplay">
+                    <h3>Game Status</h3>
+                    <p style="color: var(--neon-cyan); margin-top: 10px;">Waiting for setup...</p>
+                </div>
+
+                <div class="players-list" id="playersList">
+                    <h4>👥 Active Players</h4>
+                    <p style="color: var(--neon-cyan); opacity: 0.6;">No players yet</p>
+                </div>
+
+                <button class="btn btn-secondary" id="startGameBtn" onclick="startGame()" style="display: none;">START GAME</button>
+                <button class="btn btn-secondary" id="addPlayerBtn" onclick="addPlayer()" style="display: none;">+ ADD PLAYER</button>
+                <button class="btn btn-danger" onclick="resetGame()">RESET GAME</button>
+            </div>
+
+            <!-- Game Section -->
+            <div class="game-section">
+                <h2 class="section-title">🎯 GAME CONTROLS</h2>
+                
+                <div class="game-events" id="gameEvents">
+                    <h4>⚡ Available Actions</h4>
+                    <button class="event-btn" id="btn-launch" onclick="fireEvent('ball_launch')">🚀 LAUNCH BALL (100 pts)</button>
+                    <button class="event-btn" id="btn-flipper" onclick="fireEvent('flipper_activate')">🎪 ACTIVATE FLIPPER (50 pts)</button>
+                    <button class="event-btn" id="btn-bumper" onclick="fireEvent('bumper_hit')">💥 HIT BUMPER (500 pts)</button>
+                    <button class="event-btn" id="btn-target" onclick="fireEvent('target_hit')">🎯 HIT TARGET (1000 pts)</button>
+                    <button class="event-btn" id="btn-slingshot" onclick="fireEvent('slingshot_hit')">🔄 SLINGSHOT (300 pts)</button>
+                    <button class="event-btn" id="btn-drain" onclick="fireEvent('ball_drain')">⬇️ DRAIN BALL</button>
+                    <button class="event-btn" id="btn-multiball" onclick="fireEvent('multiball_start')">🌀 MULTIBALL (5000 pts)</button>
+                    <button class="event-btn" id="btn-extraball" onclick="fireEvent('extra_ball')">✨ EXTRA BALL (10000 pts)</button>
+                    <button class="event-btn btn-secondary" id="btn-next" onclick="nextPlayer()" style="border-color: var(--neon-yellow); color: var(--neon-yellow);">⏭️ NEXT PLAYER</button>
+                </div>
+
+                <div id="eventLog" style="background: rgba(0, 245, 255, 0.05); border: 2px dashed var(--neon-cyan); padding: 15px; border-radius: 10px; max-height: 200px; overflow-y: auto;">
+                    <h4 style="color: var(--neon-cyan); margin-bottom: 10px; font-size: 0.95em; text-transform: uppercase;">📊 EVENT LOG</h4>
+                    <p style="color: var(--neon-cyan); opacity: 0.6; font-size: 0.85em;">Events will appear here</p>
+                </div>
+
+                <button class="btn btn-secondary" onclick="refreshUI()">🔄 REFRESH DISPLAY</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==================== GAME LOGIC ====================
+
+        const GameState = {
+            WAITING: "waiting",
+            PLAYING: "playing",
+            PAUSED: "paused",
+            GAME_OVER: "game_over",
+            COMPLETED: "completed"
+        };
+
+        const EventScores = {
+            ball_launch: 100,
+            flipper_activate: 50,
+            bumper_hit: 500,
+            target_hit: 1000,
+            slingshot_hit: 300,
+            ball_drain: 0,
+            multiball_start: 5000,
+            extra_ball: 10000
+        };
+
+        class PlayerScore {
+            constructor(playerId, playerName) {
+                this.player_id = playerId;
+                this.player_name = playerName;
+                this.score = 0;
+                this.balls_remaining = 3;
+                this.high_score = 0;
+                this.multiplier = 1;
+            }
+        }
+
+        class PinballGame {
+            constructor(gameId, maxPlayers = 4) {
+                this.game_id = gameId;
+                this.max_players = maxPlayers;
+                this.state = GameState.WAITING;
+                this.players = {};
+                this.current_player_index = 0;
+                this.start_time = null;
+                this.end_time = null;
+                this.event_log = [];
+            }
+
+            addPlayer(playerId, playerName) {
+                if (Object.keys(this.players).length >= this.max_players) {
+                    return { success: false, error: "Game is full" };
+                }
+                if (this.players[playerId]) {
+                    return { success: false, error: "Player already exists" };
+                }
+
+                this.players[playerId] = new PlayerScore(playerId, playerName);
+                this._logEvent("player_join", { player_id: playerId, player_name: playerName });
+                return { success: true };
+            }
+
+            removePlayer(playerId) {
+                if (!this.players[playerId]) {
+                    return { success: false, error: "Player not found" };
+                }
+                delete this.players[playerId];
+                this._logEvent("player_leave", { player_id: playerId });
+                return { success: true };
+            }
+
+            startGame() {
+                if (Object.keys(this.players).length === 0) {
+                    return { success: false, error: "No players" };
+                }
+                if (this.state !== GameState.WAITING) {
+                    return { success: false, error: `Game is in ${this.state} state` };
+                }
+
+                this.state = GameState.PLAYING;
+                this.start_time = new Date();
+                this._logEvent("game_start", { player_count: Object.keys(this.players).length });
+                return { success: true };
+            }
+
+            endGame() {
+                if (![GameState.PLAYING, GameState.PAUSED].includes(this.state)) {
+                    return { success: false, error: `Cannot end game in ${this.state} state` };
+                }
+
+                this.state = GameState.GAME_OVER;
+                this.end_time = new Date();
+                this._logEvent("game_end", { duration: this.end_time - this.start_time });
+                return { success: true };
+            }
+
+            processEvent(playerId, eventType) {
+                if (!this.players[playerId]) {
+                    return { success: false, error: "Player not found" };
+                }
+
+                const player = this.players[playerId];
+                let scoreChange = EventScores[eventType] || 0;
+
+                if (eventType === "ball_drain") {
+                    player.balls_remaining -= 1;
+                    if (player.balls_remaining <= 0) {
+                        this.endGame();
+                    }
+                } else if (eventType === "extra_ball") {
+                    player.balls_remaining += 1;
+                }
+
+                scoreChange = Math.floor(scoreChange * player.multiplier);
+                player.score += scoreChange;
+
+                if (player.score > player.high_score) {
+                    player.high_score = player.score;
+                }
+
+                this._logEvent("game_event", {
+                    player_id: playerId,
+                    event_type: eventType,
+                    score_change: scoreChange,
+                    current_score: player.score
+                });
+
+                return { success: true, score_change: scoreChange };
+            }
+
+            endPlayerTurn() {
+                if (Object.keys(this.players).length === 0) return false;
+                this.current_player_index = (this.current_player_index + 1) % Object.keys(this.players).length;
+                return true;
+            }
+
+            getGameState() {
+                const playerIds = Object.keys(this.players);
+                const currentPlayerId = playerIds[this.current_player_index] || null;
+
+                return {
+                    game_id: this.game_id,
+                    state: this.state,
+                    players: this.players,
+                    current_player: currentPlayerId,
+                    start_time: this.start_time ? this.start_time.toISOString() : null,
+                    end_time: this.end_time ? this.end_time.toISOString() : null,
+                    player_count: playerIds.length,
+                    max_players: this.max_players
+                };
+            }
+
+            _logEvent(eventType, data) {
+                this.event_log.push({
+                    timestamp: new Date().toISOString(),
+                    type: eventType,
+                    data: data
+                });
+            }
+        }
+
+        // ==================== UI STATE ====================
+
+        let gameState = {
+            game: null,
+            playerId: null,
+            playerName: null
+        };
+
+        // ==================== UI FUNCTIONS ====================
+
+        function createGame() {
+            const playerName = document.getElementById('playerName').value.trim();
+            const maxPlayers = parseInt(document.getElementById('maxPlayers').value);
+
+            if (!playerName) {
+                showStatus('Please enter your name', 'error');
+                return;
+            }
+
+            gameState.playerId = 'player_' + Date.now();
+            gameState.playerName = playerName;
+
+            // Create new game
+            const gameId = 'game_' + Date.now();
+            gameState.game = new PinballGame(gameId, maxPlayers);
+            gameState.game.addPlayer(gameState.playerId, playerName);
+
+            showStatus(`Game created! Share ID: ${gameId}`, 'success');
+            updateUI();
+        }
+
+        function addPlayer() {
+            if (!gameState.game) {
+                showStatus('No active game', 'error');
+                return;
+            }
+
+            const playerName = document.getElementById('playerName').value.trim();
+            if (!playerName) {
+                showStatus('Please enter your name', 'error');
+                return;
+            }
+
+            const playerId = 'player_' + Date.now();
+            const result = gameState.game.addPlayer(playerId, playerName);
+
+            if (result.success) {
+                showStatus(`${playerName} joined the game!`, 'success');
+                document.getElementById('playerName').value = '';
+                updateUI();
+            } else {
+                showStatus(result.error, 'error');
+            }
+        }
+
+        function startGame() {
+            if (!gameState.game) {
+                showStatus('No active game', 'error');
+                return;
+            }
+
+            const result = gameState.game.startGame();
+            if (result.success) {
+                showStatus('Game started! 🎮', 'success');
+                updateUI();
+            } else {
+                showStatus(result.error, 'error');
+            }
+        }
+
+        function fireEvent(eventType) {
+            if (!gameState.game || gameState.game.state !== GameState.PLAYING) {
+                showStatus('Game is not running', 'error');
+                return;
+            }
+
+            const currentPlayerId = gameState.game.getGameState().current_player;
+            if (!currentPlayerId) {
+                showStatus('No current player', 'error');
+                return;
+            }
+
+            const result = gameState.game.processEvent(currentPlayerId, eventType);
+            if (result.success) {
+                logEvent(eventType, result.score_change);
+                updateUI();
+            } else {
+                showStatus(result.error, 'error');
+            }
+        }
+
+        function nextPlayer() {
+            if (!gameState.game || gameState.game.state !== GameState.PLAYING) {
+                showStatus('Game is not running', 'error');
+                return;
+            }
+
+            gameState.game.endPlayerTurn();
+            const gameState_ = gameState.game.getGameState();
+            const currentPlayer = gameState_.players[gameState_.current_player];
+            showStatus(`${currentPlayer.player_name}'s turn!`, 'info');
+            updateUI();
+        }
+
+        function updateUI() {
+            if (!gameState.game) return;
+
+            const game = gameState.game;
+            const gameStateData = game.getGameState();
+
+            // Update game state display
+            const gameDisplay = document.getElementById('gameStateDisplay');
+            gameDisplay.innerHTML = `
+                <h3>⚡ Game State</h3>
+                <div class="game-id">${game.game_id}</div>
+                <p style="color: var(--neon-yellow); margin-top: 10px; text-transform: uppercase;">Status: ${game.state}</p>
+                <p style="color: var(--neon-cyan); font-size: 0.9em;">Players: ${gameStateData.player_count}/${game.max_players}</p>
+            `;
+
+            // Update players list
+            const playersList = document.getElementById('playersList');
+            const playerIds = Object.keys(game.players);
+            const currentPlayerId = gameStateData.current_player;
+
+            const playersHtml = playerIds.map((pid, index) => {
+                const player = game.players[pid];
+                const isCurrent = pid === currentPlayerId;
+                return `
+                    <div class="player-item ${isCurrent ? 'current' : ''}">
+                        <div class="player-name">${isCurrent ? '👉 ' : ''}${player.player_name}${isCurrent ? ' 👈' : ''}</div>
+                        <div class="player-score">Score: ${player.score.toLocaleString()}</div>
+                        <div style="color: var(--neon-cyan); font-size: 0.8em;">Balls: ${player.balls_remaining} | Multiplier: ${player.multiplier}x</div>
+                    </div>
+                `;
+            }).join('');
+
+            playersList.innerHTML = `
+                <h4>👥 Active Players</h4>
+                ${playersHtml || '<p style="color: var(--neon-cyan); opacity: 0.6;">No players yet</p>'}
+            `;
+
+            // Show/hide buttons based on game state
+            document.getElementById('startGameBtn').style.display = 
+                game.state === GameState.WAITING && playerIds.length > 0 ? 'block' : 'none';
+            document.getElementById('addPlayerBtn').style.display = 
+                game.state === GameState.WAITING && playerIds.length < game.max_players ? 'block' : 'none';
+
+            // Enable/disable event buttons
+            const eventBtns = document.querySelectorAll('.event-btn');
+            eventBtns.forEach(btn => {
+                btn.disabled = game.state !== GameState.PLAYING;
+            });
+        }
+
+        function logEvent(eventType, scoreChange) {
+            const eventLog = document.getElementById('eventLog');
+            const time = new Date().toLocaleTimeString();
+            const eventDisplay = eventType.replace(/_/g, ' ').toUpperCase();
+
+            let logContent = eventLog.innerHTML;
+            if (logContent.includes('Events will appear here')) {
+                logContent = '<h4 style="color: var(--neon-cyan); margin-bottom: 10px; font-size: 0.95em; text-transform: uppercase;">📊 EVENT LOG</h4>';
+            }
+
+            const scoreText = scoreChange > 0 ? `+${scoreChange}` : '';
+            const newEvent = `
+                <div style="color: var(--neon-green); margin-bottom: 8px; font-size: 0.85em; border-left: 2px solid var(--neon-green); padding-left: 10px;">
+                    <strong>[${time}]</strong> ${eventDisplay} <span style="color: var(--neon-yellow);">${scoreText}</span>
+                </div>
+            `;
+
+            eventLog.innerHTML = logContent + newEvent;
+
+            // Keep only last 15 events
+            const events = eventLog.querySelectorAll('[style*="color: var(--neon-green)"]');
+            if (events.length > 15) {
+                events[events.length - 1].remove();
+            }
+        }
+
+        function showStatus(message, type = 'info') {
+            const setupStatus = document.getElementById('setupStatus');
+            setupStatus.innerHTML = `<div class="status ${type}">${message}</div>`;
+            if (type !== 'error') {
+                setTimeout(() => {
+                    if (setupStatus.querySelector('.status')) {
+                        setupStatus.innerHTML = '';
+                    }
+                }, 4000);
+            }
+        }
+
+        function resetGame() {
+            if (confirm('Reset game? This will clear all current data.')) {
+                gameState = {
+                    game: null,
+                    playerId: null,
+                    playerName: null
+                };
+                document.getElementById('playerName').value = '';
+                document.getElementById('gameStateDisplay').innerHTML = `
+                    <h3>Game Status</h3>
+                    <p style="color: var(--neon-cyan); margin-top: 10px;">Waiting for setup...</p>
+                `;
+                document.getElementById('playersList').innerHTML = `
+                    <h4>👥 Active Players</h4>
+                    <p style="color: var(--neon-cyan); opacity: 0.6;">No players yet</p>
+                `;
+                document.getElementById('eventLog').innerHTML = `
+                    <h4 style="color: var(--neon-cyan); margin-bottom: 10px; font-size: 0.95em; text-transform: uppercase;">📊 EVENT LOG</h4>
+                    <p style="color: var(--neon-cyan); opacity: 0.6; font-size: 0.85em;">Events will appear here</p>
+                `;
+                document.getElementById('setupStatus').innerHTML = '';
+                document.getElementById('startGameBtn').style.display = 'none';
+                document.getElementById('addPlayerBtn').style.display = 'none';
+                showStatus('Game reset', 'success');
+            }
+        }
+
+        function refreshUI() {
+            updateUI();
+            showStatus('Display refreshed', 'info');
+        }
+
+        // Initialize
+        updateUI();
+    </script>
+</body>
+</html>
